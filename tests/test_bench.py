@@ -2,10 +2,13 @@
 
 from pathlib import Path
 import subprocess
+import sys
 import tempfile
 import unittest
 
-from regression_gate import evaluate_regression
+sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "python"))
+
+from regression_gate import evaluate_regression, evaluate_suite
 
 
 class TestNexusProtocolBench(unittest.TestCase):
@@ -28,6 +31,26 @@ class TestNexusProtocolBench(unittest.TestCase):
         baseline = '{"name":"fnv1a-64-hash-4kb","p99Ns":1000}'
         gate_fail = evaluate_regression(baseline, regressed, max_p99_regression_pct=15.0)
         self.assertFalse(gate_fail["passed"])
+
+    def test_evaluate_suite_detects_single_regression_and_missing_bench(self) -> None:
+        base = [
+            '{"name":"encode","p99Ns":1000}',
+            '{"name":"decode","p99Ns":1000}',
+        ]
+        cand_ok = [
+            '{"name":"encode","p99Ns":1050}',
+            '{"name":"decode","p99Ns":1100}',
+        ]
+        self.assertTrue(evaluate_suite(base, cand_ok, max_p99_regression_pct=15.0)["passed"])
+
+        cand_reg = [
+            '{"name":"encode","p99Ns":1050}',
+            '{"name":"decode","p99Ns":1500}',
+        ]
+        self.assertFalse(evaluate_suite(base, cand_reg, max_p99_regression_pct=15.0)["passed"])
+
+        with self.assertRaises(KeyError):
+            evaluate_suite(base, ['{"name":"encode","p99Ns":1000}'])
 
 
 if __name__ == "__main__":

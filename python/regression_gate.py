@@ -26,3 +26,29 @@ def evaluate_regression(
         "deltaPct": delta_pct,
         "passed": passed,
     }
+
+
+def evaluate_suite(
+    baseline_results: list[str],
+    candidate_results: list[str],
+    *,
+    max_p99_regression_pct: float = 15.0,
+) -> dict[str, object]:
+    """Evaluates a suite of named benchmarks, failing if any benchmark regresses."""
+    cand_by_name = {json.loads(raw)["name"]: raw for raw in candidate_results}
+    results: list[dict[str, object]] = []
+    for base_raw in baseline_results:
+        name = json.loads(base_raw)["name"]
+        if name not in cand_by_name:
+            raise KeyError(f"Missing candidate benchmark '{name}'")
+        results.append(
+            evaluate_regression(
+                base_raw,
+                cand_by_name[name],
+                max_p99_regression_pct=max_p99_regression_pct,
+            )
+        )
+    return {
+        "passed": all(bool(r["passed"]) for r in results),
+        "results": results,
+    }
