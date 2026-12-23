@@ -8,7 +8,7 @@ import unittest
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "python"))
 
-from regression_gate import evaluate_regression, evaluate_suite
+from regression_gate import evaluate_regression, evaluate_suite, format_markdown_report
 
 
 class TestNexusProtocolBench(unittest.TestCase):
@@ -51,6 +51,14 @@ class TestNexusProtocolBench(unittest.TestCase):
 
         with self.assertRaises(KeyError):
             evaluate_suite(base, ['{"name":"encode","p99Ns":1000}'])
+
+    def test_format_markdown_report(self) -> None:
+        suite = evaluate_suite(
+            ['{"name":"encode","p99Ns":1000}'],
+            ['{"name":"encode","p99Ns":1050}'],
+        )
+        md = format_markdown_report(suite)
+        self.assertIn("| encode | 1000 | 1050 | 5.0% | PASS |", md)
 
 
 if __name__ == "__main__":

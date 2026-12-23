@@ -52,3 +52,17 @@ def evaluate_suite(
         "passed": all(bool(r["passed"]) for r in results),
         "results": results,
     }
+
+
+def format_markdown_report(suite_result: dict[str, object]) -> str:
+    """Formats a suite regression result as a Markdown summary table."""
+    lines = [
+        "| Benchmark | Baseline p99 (ns) | Candidate p99 (ns) | Delta | Status |",
+        "| :--- | ---: | ---: | ---: | :--- |",
+    ]
+    for r in suite_result["results"]:
+        status = "PASS" if r["passed"] else "FAIL"
+        lines.append(
+            f"| {r['benchmark']} | {r['baselineP99Ns']} | {r['candidateP99Ns']} | {r['deltaPct']}% | {status} |"
+        )
+    return "\n".join(lines)
